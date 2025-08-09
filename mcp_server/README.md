@@ -87,11 +87,14 @@ The server uses the following environment variables:
 - `NEO4J_URI`: URI for the Neo4j database (default: `bolt://localhost:7687`)
 - `NEO4J_USER`: Neo4j username (default: `neo4j`)
 - `NEO4J_PASSWORD`: Neo4j password (default: `demodemo`)
-- `OPENAI_API_KEY`: OpenAI API key (required for LLM operations)
+- `OPENAI_API_KEY`: OpenAI API key (required for LLM operations unless using Bedrock)
 - `OPENAI_BASE_URL`: Optional base URL for OpenAI API
-- `MODEL_NAME`: OpenAI model name to use for LLM operations.
-- `SMALL_MODEL_NAME`: OpenAI model name to use for smaller LLM operations.
-- `LLM_TEMPERATURE`: Temperature for LLM responses (0.0-2.0).
+- `MODEL_NAME`: Model name to use for LLM operations (OpenAI or Bedrock model ID)
+- `SMALL_MODEL_NAME`: Model name to use for smaller LLM operations (OpenAI or Bedrock model ID)
+- `LLM_TEMPERATURE`: Temperature for LLM responses (0.0-2.0)
+- `USE_BEDROCK`: Set to `true` to use AWS Bedrock instead of OpenAI (default: `false`)
+- `AWS_PROFILE`: AWS profile name for Bedrock authentication (required when USE_BEDROCK=true)
+- `BEDROCK_REGION`: AWS region for Bedrock (default: `us-east-1`)
 - `AZURE_OPENAI_ENDPOINT`: Optional Azure OpenAI LLM endpoint URL
 - `AZURE_OPENAI_DEPLOYMENT_NAME`: Optional Azure OpenAI LLM deployment name
 - `AZURE_OPENAI_API_VERSION`: Optional Azure OpenAI LLM API version

@@ -392,6 +392,83 @@ graphiti = Graphiti(
 
 The Gemini reranker uses the `gemini-2.5-flash-lite-preview-06-17` model by default, which is optimized for cost-effective and low-latency classification tasks. It uses the same boolean classification approach as the OpenAI reranker, leveraging Gemini's log probabilities feature to rank passage relevance.
 
+## Using Graphiti with AWS Bedrock
+
+Graphiti supports AWS Bedrock for LLM inference, allowing you to use foundation models from Amazon, Anthropic, AI21 Labs, and other providers. To use Bedrock, you'll need an AWS profile configured and access to Bedrock models in your region.
+
+### Prerequisites
+
+1. Configure AWS credentials using AWS CLI:
+   ```bash
+   aws configure --profile your-profile-name
+   ```
+
+2. Set the AWS_PROFILE environment variable:
+   ```bash
+   export AWS_PROFILE=your-profile-name
+   ```
+
+3. Install Graphiti with Bedrock support:
+   ```bash
+   uv add "graphiti-core[bedrock]"
+   
+   # or
+   
+   pip install "graphiti-core[bedrock]"
+   ```
+
+### Usage
+
+```python
+import os
+from graphiti_core import Graphiti
+from graphiti_core.llm_client import BedrockClient
+from graphiti_core.llm_client.config import LLMConfig
+
+# Ensure AWS_PROFILE is set
+if not os.environ.get("AWS_PROFILE"):
+    raise ValueError("AWS_PROFILE environment variable must be set")
+
+# Configure Bedrock LLM client
+llm_config = LLMConfig(
+    model="anthropic.claude-3-sonnet-20240229-v1:0",  # Main model
+    small_model="anthropic.claude-3-haiku-20240307-v1:0",  # Smaller model for simple tasks
+    temperature=0.0,
+    max_tokens=4096,
+)
+
+# Create Bedrock client
+# AWS profile is loaded from AWS_PROFILE environment variable
+bedrock_client = BedrockClient(
+    config=llm_config,
+    region_name="us-east-1",  # Specify your AWS region
+    # Optionally provide explicit profile:
+    # aws_profile="your-profile-name",
+)
+
+# Initialize Graphiti with Bedrock
+graphiti = Graphiti(
+    uri="bolt://localhost:7687",
+    user="neo4j",
+    password="password",
+    llm_client=bedrock_client,
+    # You can still use OpenAI for embeddings if desired
+)
+
+# Now you can use Graphiti with AWS Bedrock for LLM inference
+```
+
+### Available Bedrock Models
+
+Graphiti supports all models available through the Bedrock Converse API. Popular options include:
+
+- **Claude 3 Models**: `anthropic.claude-3-sonnet-20240229-v1:0`, `anthropic.claude-3-haiku-20240307-v1:0`, `anthropic.claude-3-opus-20240229-v1:0`
+- **Llama Models**: Various Llama 2 and Llama 3 models
+- **Mistral Models**: Available in select regions
+- **Amazon Titan Models**: Amazon's proprietary models
+
+Choose models based on your performance, cost, and capability requirements.
+
 ## Using Graphiti with Ollama (Local LLM)
 
 Graphiti supports Ollama for running local LLMs and embedding models via Ollama's OpenAI-compatible API. This is ideal for privacy-focused applications or when you want to avoid API costs.
@@ -447,21 +524,25 @@ Ensure Ollama is running (`ollama serve`) and that you have pulled the models yo
 
 ## Telemetry
 
-Graphiti collects anonymous usage statistics to help us understand how the framework is being used and improve it for everyone. We believe transparency is important, so here's exactly what we collect and why.
+**Telemetry is disabled by default in Graphiti.** No data is collected or sent to external endpoints unless explicitly enabled by the user.
 
-### What We Collect
+### Privacy First
 
-When you initialize a Graphiti instance, we collect:
+We prioritize user privacy and have disabled all telemetry collection by default. If you wish to help improve Graphiti by sharing anonymous usage statistics, you can opt-in to telemetry collection.
+
+### What Would Be Collected (If Enabled)
+
+If you choose to enable telemetry, the following anonymous information would be collected:
 
 - **Anonymous identifier**: A randomly generated UUID stored locally in `~/.cache/graphiti/telemetry_anon_id`
-- **System information**: Operating system, Python version, and system architecture
+- **System information**: Operating system and architecture
 - **Graphiti version**: The version you're using
 - **Configuration choices**:
-  - LLM provider type (OpenAI, Azure, Anthropic, etc.)
+  - LLM provider type (OpenAI, Azure, Anthropic, Bedrock, etc.)
   - Database backend (Neo4j, FalkorDB)
   - Embedder provider (OpenAI, Azure, Voyage, etc.)
 
-### What We Don't Collect
+### What Is Never Collected
 
 We are committed to protecting your privacy. We **never** collect:
 
@@ -472,59 +553,40 @@ We are committed to protecting your privacy. We **never** collect:
 - File paths or system-specific information
 - Any content from your episodes, nodes, or edges
 
-### Why We Collect This Data
-
-This information helps us:
-
-- Understand which configurations are most popular to prioritize support and testing
-- Identify which LLM and database providers to focus development efforts on
-- Track adoption patterns to guide our roadmap
-- Ensure compatibility across different Python versions and operating systems
-
-By sharing this anonymous information, you help us make Graphiti better for everyone in the community.
-
 ### View the Telemetry Code
 
 The Telemetry code [may be found here](graphiti_core/telemetry/telemetry.py).
 
-### How to Disable Telemetry
+### How to Enable Telemetry (Opt-in)
 
-Telemetry is **opt-out** and can be disabled at any time. To disable telemetry collection:
+Telemetry is **disabled by default**. If you wish to help improve Graphiti by sharing anonymous usage data, you can enable it:
 
 **Option 1: Environment Variable**
 
 ```bash
-export GRAPHITI_TELEMETRY_ENABLED=false
+export GRAPHITI_TELEMETRY_ENABLED=true
 ```
 
 **Option 2: Set in your shell profile**
 
 ```bash
 # For bash users (~/.bashrc or ~/.bash_profile)
-echo 'export GRAPHITI_TELEMETRY_ENABLED=false' >> ~/.bashrc
+echo 'export GRAPHITI_TELEMETRY_ENABLED=true' >> ~/.bashrc
 
 # For zsh users (~/.zshrc)
-echo 'export GRAPHITI_TELEMETRY_ENABLED=false' >> ~/.zshrc
+echo 'export GRAPHITI_TELEMETRY_ENABLED=true' >> ~/.zshrc
 ```
 
-**Option 3: Set for a specific Python session**
+**Option 3: Modify the code to re-enable telemetry**
 
-```python
-import os
-os.environ['GRAPHITI_TELEMETRY_ENABLED'] = 'false'
-
-# Then initialize Graphiti as usual
-from graphiti_core import Graphiti
-graphiti = Graphiti(...)
-```
-
-Telemetry is automatically disabled during test runs (when `pytest` is detected).
+The telemetry function in `graphiti_core/telemetry/telemetry.py` has been hardcoded to return `False`. To enable telemetry, you would need to modify this function.
 
 ### Technical Details
 
-- Telemetry uses PostHog for anonymous analytics collection
-- All telemetry operations are designed to fail silently - they will never interrupt your application or affect Graphiti functionality
-- The anonymous ID is stored locally and is not tied to any personal information
+- Telemetry is completely disabled by default - the `is_telemetry_enabled()` function always returns `False`
+- No external connections are made to PostHog or any analytics service
+- All telemetry operations return early without collecting or sending any data
+- The telemetry system is designed to fail silently and never interrupt your application
 
 ## Status and Roadmap
 

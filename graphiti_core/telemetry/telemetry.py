@@ -1,7 +1,11 @@
 """
 Telemetry client for Graphiti.
 
-Collects anonymous usage statistics to help improve the product.
+IMPORTANT: Telemetry is DISABLED by default for user privacy.
+No data is collected or sent to external endpoints unless explicitly enabled.
+
+This module contains telemetry code that would collect anonymous usage statistics
+if enabled, but the is_telemetry_enabled() function is hardcoded to return False.
 """
 
 import contextlib
@@ -28,13 +32,19 @@ ANON_ID_FILE = CACHE_DIR / 'telemetry_anon_id'
 
 def is_telemetry_enabled() -> bool:
     """Check if telemetry is enabled."""
-    # Disable during pytest runs
-    if 'pytest' in sys.modules:
-        return False
-
-    # Check environment variable (default: enabled)
-    env_value = os.environ.get(TELEMETRY_ENV_VAR, 'true').lower()
-    return env_value in ('true', '1', 'yes', 'on')
+    # Telemetry is disabled by default for privacy
+    return False
+    
+    # Note: To enable telemetry, users can uncomment the following code
+    # and set GRAPHITI_TELEMETRY_ENABLED=true in their environment
+    # 
+    # # Disable during pytest runs
+    # if 'pytest' in sys.modules:
+    #     return False
+    #
+    # # Check environment variable (default: disabled)
+    # env_value = os.environ.get(TELEMETRY_ENV_VAR, 'false').lower()
+    # return env_value in ('true', '1', 'yes', 'on')
 
 
 def get_anonymous_id() -> str:

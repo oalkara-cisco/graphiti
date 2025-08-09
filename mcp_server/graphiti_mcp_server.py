@@ -25,6 +25,7 @@ from graphiti_core.embedder.client import EmbedderClient
 from graphiti_core.embedder.openai import OpenAIEmbedder, OpenAIEmbedderConfig
 from graphiti_core.llm_client import LLMClient
 from graphiti_core.llm_client.azure_openai_client import AzureOpenAILLMClient
+from graphiti_core.llm_client.bedrock_client import BedrockClient
 from graphiti_core.llm_client.config import LLMConfig
 from graphiti_core.llm_client.openai_client import OpenAIClient
 from graphiti_core.nodes import EpisodeType, EpisodicNode
@@ -200,6 +201,10 @@ class GraphitiLLMConfig(BaseModel):
     azure_openai_deployment_name: str | None = None
     azure_openai_api_version: str | None = None
     azure_openai_use_managed_identity: bool = False
+    # AWS Bedrock configuration
+    use_bedrock: bool = False
+    bedrock_region: str | None = None
+    bedrock_profile: str | None = None
 
     @classmethod
     def from_env(cls) -> 'GraphitiLLMConfig':
@@ -211,6 +216,27 @@ class GraphitiLLMConfig(BaseModel):
         # Get small_model from environment, or use default if not set or empty
         small_model_env = os.environ.get('SMALL_MODEL_NAME', '')
         small_model = small_model_env if small_model_env.strip() else SMALL_LLM_MODEL
+
+        # Check if using AWS Bedrock
+        use_bedrock = os.environ.get('USE_BEDROCK', 'false').lower() == 'true'
+        
+        if use_bedrock:
+            # Setup for AWS Bedrock
+            aws_profile = os.environ.get('AWS_PROFILE')
+            if not aws_profile:
+                raise ValueError(
+                    "AWS_PROFILE environment variable must be set when USE_BEDROCK=true. "
+                    "Please set AWS_PROFILE to use AWS Bedrock."
+                )
+            
+            return cls(
+                use_bedrock=True,
+                bedrock_region=os.environ.get('BEDROCK_REGION', 'us-east-1'),
+                bedrock_profile=aws_profile,
+                model=model,
+                small_model=small_model,
+                temperature=float(os.environ.get('LLM_TEMPERATURE', '0.0')),
+            )
 
         azure_openai_endpoint = os.environ.get('AZURE_OPENAI_ENDPOINT', None)
         azure_openai_api_version = os.environ.get('AZURE_OPENAI_API_VERSION', None)
@@ -294,6 +320,18 @@ class GraphitiLLMConfig(BaseModel):
         Returns:
             LLMClient instance
         """
+
+        if self.use_bedrock:
+            # AWS Bedrock setup
+            return BedrockClient(
+                config=LLMConfig(
+                    model=self.model,
+                    small_model=self.small_model,
+                    temperature=self.temperature,
+                ),
+                region_name=self.bedrock_region,
+                aws_profile=self.bedrock_profile,
+            )
 
         if self.azure_openai_endpoint is not None:
             # Azure OpenAI API setup
